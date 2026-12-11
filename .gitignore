@@ -1,0 +1,38 @@
+# Secret dan konfigurasi lokal
+/config/config.php
+.env
+.env.*
+
+# PKI lokal — jangan pernah commit private key, CSR, atau serial CA
+*.key
+*.csr
+*.srl
+
+# Runtime lokal: session, log, credential
+/var/
+
+# Log dan file sementara
+*.log
+*.pid
+*.tmp
+*.swp
+*~
+
+# Backup/dump database
+*.sql.gz
+*.dump
+*.backup
+
+# OS dan editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Dokumen plan dan instruksi internal (tidak diupload)
+/AGENTS.md
+/DESIGN.md
+/master-plan.md
+/db-plan.md
+/security-plan.md
+/parts/
