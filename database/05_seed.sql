@@ -32,8 +32,8 @@ VALUES
   ('KRY-003', 'Raja Ubaid',    '0812-0000-0003', 'Cilacap', 'AKTIF'),
   ('KRY-004', 'Ryan Nabil',    '0812-0000-0004', 'Cilacap', 'AKTIF'),
   ('KRY-005', 'Sabilar Rasyad', '0812-0000-0005', 'Cilacap', 'AKTIF'),
-  ('KRY-006', 'Andi Wijaya',   '0812-0000-0006', 'Cilacap', 'AKTIF'),
-  ('KRY-007', 'Maya Kusuma',   '0812-0000-0007', 'Cilacap', 'AKTIF'),
+  ('KRY-006', 'Dimas Udin',   '0812-0000-0006', 'Cilacap', 'AKTIF'),
+  ('KRY-007', 'Lucky Yono',   '0812-0000-0007', 'Cilacap', 'AKTIF'),
   ('KRY-008', 'Joko Susilo',   '0812-0000-0008', 'Cilacap', 'AKTIF'),
   ('KRY-009', 'Rina Marlina',  '0812-0000-0009', 'Cilacap', 'NONAKTIF')
 ON CONFLICT (nomor_induk) DO NOTHING;
@@ -44,15 +44,15 @@ INSERT INTO app.akun_pengguna
   (karyawan_id, role_id, username, password_hash, status_akun)
 SELECT k.karyawan_id, r.role_id, v.username, v.password_hash, v.status_akun
 FROM (VALUES
-  ('KRY-001', 'sopir',             'bima.sopir',    :'hash_bima',    'AKTIF'),
-  ('KRY-002', 'sopir',             'mikel.sopir',   :'hash_mikel',   'AKTIF'),
-  ('KRY-003', 'sopir',             'raja.sopir',    :'hash_raja',    'AKTIF'),
-  ('KRY-004', 'staff_maintenance', 'ryan.maint',    :'hash_ryan',    'AKTIF'),
-  ('KRY-005', 'staff_tiket',       'sabilar.tiket', :'hash_sabilar', 'AKTIF'),
-  ('KRY-006', 'admin_operasional', 'andi.admin',    :'hash_andi',    'AKTIF'),
-  ('KRY-007', 'superadmin',        'maya.super',    :'hash_maya',    'AKTIF'),
-  ('KRY-008', 'sopir',             'joko.nonaktif', :'hash_joko',    'NONAKTIF'),
-  ('KRY-009', 'staff_tiket',       'rina.nonaktif', :'hash_rina',    'AKTIF')
+  ('KRY-001', 'sopir',             'lucky',    :'hash_bima',    'AKTIF'),
+  ('KRY-002', 'sopir',             'dimas',   :'hash_mikel',   'AKTIF'),
+  ('KRY-003', 'sopir',             'fibkodong',    :'hash_raja',    'AKTIF'),
+  ('KRY-004', 'staff_maintenance', 'auronau',    :'hash_ryan',    'AKTIF'),
+  ('KRY-005', 'staff_tiket',       'ljubljana', :'hash_sabilar', 'AKTIF'),
+  ('KRY-006', 'admin_operasional', 'capreskonoha',    :'hash_andi',    'AKTIF'),
+  ('KRY-007', 'superadmin',        'jawirkegelapan',    :'hash_maya',    'AKTIF'),
+  ('KRY-008', 'sopir',             'joko', :'hash_joko',    'NONAKTIF'),
+  ('KRY-009', 'staff_tiket',       'rina', :'hash_rina',    'AKTIF')
 ) AS v(nomor_induk, nama_role, username, password_hash, status_akun)
 JOIN app.karyawan k ON k.nomor_induk = v.nomor_induk
 JOIN app.role r ON r.nama_role = v.nama_role
