@@ -58,7 +58,7 @@ function connect(string $roleKey): PDO
 function dsn(): string
 {
     $host = (string) \app\config\get('db.host', '');
-    $port = (int) \app\config\get('db.port', 5432);
+    $port = (int) \app\config\get('db.port', 6969);
     $name = (string) \app\config\get('db.name', '');
 
     if ($host === '' || preg_match('#[\s;]#', $host) === 1) {

@@ -23,9 +23,9 @@ Tujuan:
 | VM | Peran | Alamat | Menerima dari | Menghubungi |
 |---|---|---|---|---|
 | VM1 | nginx reverse proxy + TLS | 10.10.1.11 (eksternal) / 10.10.11.11 / 10.10.33.11 | 10.30.3.0/24 :80/:443, VM4 :22 | VM2 :80, VM4 :514/:123 |
-| VM2 | nginx internal + PHP-FPM | 10.10.11.12 / 10.10.22.12 / 10.10.33.12 | VM1 :80, VM4 :22 | VM3 :5432 TLS, VM4 :514/:123 |
-| VM3 | PostgreSQL 18 + TLS | 10.10.22.13 / 10.10.33.13 | VM2 :5432, VM4 :5432, VM4 :22 | VM4 :514/:123 |
-| VM4 | backup + log + waktu | 10.10.33.14 | VM1-3 :514, :123, operator :22 | VM1-3 :22, VM3 :5432 |
+| VM2 | nginx internal + PHP-FPM | 10.10.11.12 / 10.10.22.12 / 10.10.33.12 | VM1 :80, VM4 :22 | VM3 :6969 TLS, VM4 :514/:123 |
+| VM3 | PostgreSQL 18 + TLS | 10.10.22.13 / 10.10.33.13 | VM2 :6969, VM4 :6969, VM4 :22 | VM4 :514/:123 |
+| VM4 | backup + log + waktu | 10.10.33.14 | VM1-3 :514, :123, operator :22 | VM1-3 :22, VM3 :6969 |
 
 Semua firewall memakai `ufw` default deny. IPv6 dimatikan.
 

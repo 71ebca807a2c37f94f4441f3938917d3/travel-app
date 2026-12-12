@@ -104,6 +104,7 @@ Gate:
 
 ```bash
 sudo -u postgres psql -Atc 'SHOW ssl;'                 # on
+sudo -u postgres psql -Atc 'SHOW port;'                # 6969
 sudo -u postgres psql -Atc 'SHOW password_encryption;' # scram-sha-256
 sudo -u postgres psql -c "SELECT * FROM pg_hba_file_rules WHERE error IS NOT NULL;"
 ```
@@ -190,7 +191,8 @@ systemctl list-timers 'travel-*'
 1. **Jalur aplikasi**: login, buka tiap role, pastikan 403 untuk halaman yang
    bukan haknya, POST tanpa CSRF 403, tanpa login 303 ke `/login`.
 2. **Jalur jaringan**: dari host di SEG-APP selain VM1, `curl` ke VM2 harus
-   timeout; dari host di SEG-DB selain VM2, port 5432 harus timeout; VM3 tidak
+   timeout; dari host di SEG-DB selain VM2, port 6969 harus timeout dan port
+   5432 harus tertutup; VM3 tidak
    bisa keluar internet setelah `60-firewall.sh`.
 3. **TLS**: `openssl s_client` memakai `ca.crt`; database hanya `hostssl`;
    `sslmode=verify-full` berhasil dari VM2.

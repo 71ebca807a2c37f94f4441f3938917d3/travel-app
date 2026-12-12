@@ -22,10 +22,10 @@ flowchart LR
  
     ATK -->|"HTTPS 443 (80 redirect)"| VM1
     VM1 -->|"SEG-APP: HTTP 80"| VM2
-    VM2 -->|"SEG-DB: PostgreSQL 5432 (TLS)"| VM3
+    VM2 -->|"SEG-DB: PostgreSQL 6969 (TLS)"| VM3
     VM4 -.->|"SEG-MGMT: SSH 22"| VM1
     VM4 -.->|"SEG-MGMT: SSH 22"| VM2
-    VM4 -.->|"SEG-MGMT: SSH 22 + backup 5432"| VM3
+    VM4 -.->|"SEG-MGMT: SSH 22 + backup 6969"| VM3
     VM1 & VM2 & VM3 -.->|"SEG-MGMT: log 514/tcp, NTP 123/udp"| VM4
 ```
  
@@ -39,9 +39,9 @@ Semua koneksi lain ditolak (default deny di ufw).
 |---|---|---|---|---|
 | Tim lawan | VM1 | Eksternal | TCP 443 (80 hanya redirect) | Akses web |
 | VM1 | VM2 | SEG-APP | TCP 80 | Meneruskan request (proxy_pass) |
-| VM2 | VM3 | SEG-DB | TCP 5432 (TLS) | Query aplikasi |
+| VM2 | VM3 | SEG-DB | TCP 6969 (TLS) | Query aplikasi |
 | VM4 | VM1, VM2, VM3 | SEG-MGMT | TCP 22 | Administrasi lewat SSH |
-| VM4 | VM3 | SEG-MGMT | TCP 5432 (TLS) | Backup `pg_dump` (role `backup_ro`) |
+| VM4 | VM3 | SEG-MGMT | TCP 6969 (TLS) | Backup `pg_dump` (role `backup_ro`) |
 | VM1, VM2, VM3 | VM4 | SEG-MGMT | TCP 514 | Pengiriman log (rsyslog) |
 | VM1, VM2, VM3 | VM4 | SEG-MGMT | UDP 123 | Sinkronisasi waktu (chrony) |
  
