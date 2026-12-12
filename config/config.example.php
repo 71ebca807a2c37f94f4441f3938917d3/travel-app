@@ -31,7 +31,7 @@ return [
         // VM3 is on SEG-DB. The app only accepts TLS and verifies VM3's
         // certificate against the private CA copied by deploy-vm/vm2-app.
         'host' => '10.10.22.13',
-        'port' => 5432,
+        'port' => 6969,
         'name' => 'travel_agensi',
         'sslmode' => 'verify-full',
         'sslrootcert' => '/etc/ssl/travel-app/ca.crt',
