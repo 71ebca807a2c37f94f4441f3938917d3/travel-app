@@ -54,8 +54,8 @@ MARKER_PREFIX='quick-deploy:travel-app'
 MARKER_CREATING="$MARKER_PREFIX:creating"
 MARKER_READY="$MARKER_PREFIX:ready"
 DB_ROLES=(ag_owner ag_auth ag_sopir ag_maint ag_tiket ag_admin ag_super ag_backup)
-SEED_KEYS=(bima mikel raja ryan sabilar andi maya joko rina)
-SEED_USERS=(bima.sopir mikel.sopir raja.sopir ryan.maint sabilar.tiket andi.admin maya.super joko.nonaktif rina.nonaktif)
+SEED_KEYS=(lucky dimas fibkodong auronau ljubljana capreskonoha jawirkegelapan joko rina)
+SEED_USERS=(lucky dimas fibkodong auronau ljubljana capreskonoha jawirkegelapan joko rina)
 
 COMMAND=''
 NO_START=0
@@ -478,7 +478,7 @@ generate_secrets() {
 
     local output
     output=$(php -r '
-        $keys = ["bima", "mikel", "raja", "ryan", "sabilar", "andi", "maya", "joko", "rina"];
+        $keys = ["lucky", "dimas", "fibkodong", "auronau", "ljubljana", "capreskonoha", "jawirkegelapan", "joko", "rina"];
         $options = [
             "memory_cost" => 65536,
             "time_cost"   => 3,

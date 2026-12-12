@@ -30,8 +30,8 @@
 #   createdb -O ag_owner travel_agensi
 #   runuser -p -u postgres -- psql -d travel_agensi < database/01_schema.sql
 #   ... 02 sampai 07, lalu 99_verify.sql; 05_seed.sql memakai pola yang sama
-#   export HASH_BIMA='...' ... HASH_RINA='...'
-#   psql_env travel_agensi database/05_seed.sql hash_bima ... hash_rina
+#   export HASH_LUCKY='...' ... HASH_RINA='...'
+#   psql_env travel_agensi database/05_seed.sql hash_lucky ... hash_rina
 #   export BACKUP_STATUS_PW='...'
 #   psql_env travel_agensi database/08_backup.sql backup_status_pw
 #   # Hapus -c pgaudit.log=none jika pgaudit tidak dipasang.
@@ -52,8 +52,8 @@ SQL_DIR="${SOURCE_DIR}/database"
 [[ $DB_NAME =~ ^[A-Za-z0-9_]+$ ]] || die "DB_NAME tidak valid"
 
 for name in AUTH_PW SOPIR_PW MAINT_PW TIKET_PW ADMIN_PW SUPER_PW BACKUP_PW BACKUP_STATUS_PW \
-    SEED_BIMA_PW SEED_MIKEL_PW SEED_RAJA_PW SEED_RYAN_PW SEED_SABILAR_PW \
-    SEED_ANDI_PW SEED_MAYA_PW SEED_JOKO_PW SEED_RINA_PW; do
+    SEED_LUCKY_PW SEED_DIMAS_PW SEED_FIBKODONG_PW SEED_AURONAU_PW SEED_LJUBLJANA_PW \
+    SEED_CAPRESKONOHA_PW SEED_JAWIRKEGELAPAN_PW SEED_JOKO_PW SEED_RINA_PW; do
     value=${!name:-}
     [[ -n $value && $value != '__GANTI__' ]] || die "${name} belum diisi di db.env"
 done
@@ -147,22 +147,22 @@ if ! psql_db -Atc "SELECT 1 FROM information_schema.schemata WHERE schema_name =
     done
 
     log "  menghasilkan hash Argon2id akun seed"
-    HASH_BIMA=$(seed_hash "${SEED_BIMA_PW}")
-    HASH_MIKEL=$(seed_hash "${SEED_MIKEL_PW}")
-    HASH_RAJA=$(seed_hash "${SEED_RAJA_PW}")
-    HASH_RYAN=$(seed_hash "${SEED_RYAN_PW}")
-    HASH_SABILAR=$(seed_hash "${SEED_SABILAR_PW}")
-    HASH_ANDI=$(seed_hash "${SEED_ANDI_PW}")
-    HASH_MAYA=$(seed_hash "${SEED_MAYA_PW}")
+    HASH_LUCKY=$(seed_hash "${SEED_LUCKY_PW}")
+    HASH_DIMAS=$(seed_hash "${SEED_DIMAS_PW}")
+    HASH_FIBKODONG=$(seed_hash "${SEED_FIBKODONG_PW}")
+    HASH_AURONAU=$(seed_hash "${SEED_AURONAU_PW}")
+    HASH_LJUBLJANA=$(seed_hash "${SEED_LJUBLJANA_PW}")
+    HASH_CAPRESKONOHA=$(seed_hash "${SEED_CAPRESKONOHA_PW}")
+    HASH_JAWIRKEGELAPAN=$(seed_hash "${SEED_JAWIRKEGELAPAN_PW}")
     HASH_JOKO=$(seed_hash "${SEED_JOKO_PW}")
     HASH_RINA=$(seed_hash "${SEED_RINA_PW}")
-    export HASH_BIMA HASH_MIKEL HASH_RAJA HASH_RYAN HASH_SABILAR \
-        HASH_ANDI HASH_MAYA HASH_JOKO HASH_RINA
+    export HASH_LUCKY HASH_DIMAS HASH_FIBKODONG HASH_AURONAU HASH_LJUBLJANA \
+        HASH_CAPRESKONOHA HASH_JAWIRKEGELAPAN HASH_JOKO HASH_RINA
 
     log "  05_seed.sql (logging statement dimatikan)"
     psql_sensitive_file "${DB_NAME}" "${SQL_DIR}/05_seed.sql" \
-        hash_bima hash_mikel hash_raja hash_ryan hash_sabilar \
-        hash_andi hash_maya hash_joko hash_rina
+        hash_lucky hash_dimas hash_fibkodong hash_auronau hash_ljubljana \
+        hash_capreskonoha hash_jawirkegelapan hash_joko hash_rina
 
     for file in 06_audit 07_grants; do
         log "  ${file}.sql"

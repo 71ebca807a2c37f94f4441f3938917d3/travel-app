@@ -2,11 +2,11 @@
 -- Must run before 06_audit.sql so seed inserts are not audited without a session.
 --
 -- Required psql variables, generated at install time by deploy-vm/vm3-db/40-schema.sh from db.env:
---   hash_bima, hash_mikel, hash_raja, hash_ryan, hash_sabilar,
---   hash_andi, hash_maya, hash_joko, hash_rina
+--   hash_lucky, hash_dimas, hash_fibkodong, hash_auronau, hash_ljubljana,
+--   hash_capreskonoha, hash_jawirkegelapan, hash_joko, hash_rina
 --
 -- Example:
---   psql -v hash_bima="$HASH_BIMA" ... -f database/05_seed.sql
+--   psql -v hash_lucky="$HASH_LUCKY" ... -f database/05_seed.sql
 --
 -- Plain passwords never enter this file. The hashes are Argon2id and are
 -- produced on the VM by PHP, not in this repository.
@@ -44,13 +44,13 @@ INSERT INTO app.akun_pengguna
   (karyawan_id, role_id, username, password_hash, status_akun)
 SELECT k.karyawan_id, r.role_id, v.username, v.password_hash, v.status_akun
 FROM (VALUES
-  ('KRY-001', 'sopir',             'lucky',    :'hash_bima',    'AKTIF'),
-  ('KRY-002', 'sopir',             'dimas',   :'hash_mikel',   'AKTIF'),
-  ('KRY-003', 'sopir',             'fibkodong',    :'hash_raja',    'AKTIF'),
-  ('KRY-004', 'staff_maintenance', 'auronau',    :'hash_ryan',    'AKTIF'),
-  ('KRY-005', 'staff_tiket',       'ljubljana', :'hash_sabilar', 'AKTIF'),
-  ('KRY-006', 'admin_operasional', 'capreskonoha',    :'hash_andi',    'AKTIF'),
-  ('KRY-007', 'superadmin',        'jawirkegelapan',    :'hash_maya',    'AKTIF'),
+  ('KRY-001', 'sopir',             'lucky',    :'hash_lucky',    'AKTIF'),
+  ('KRY-002', 'sopir',             'dimas',   :'hash_dimas',   'AKTIF'),
+  ('KRY-003', 'sopir',             'fibkodong',    :'hash_fibkodong',    'AKTIF'),
+  ('KRY-004', 'staff_maintenance', 'auronau',    :'hash_auronau',    'AKTIF'),
+  ('KRY-005', 'staff_tiket',       'ljubljana', :'hash_ljubljana', 'AKTIF'),
+  ('KRY-006', 'admin_operasional', 'capreskonoha',    :'hash_capreskonoha',    'AKTIF'),
+  ('KRY-007', 'superadmin',        'jawirkegelapan',    :'hash_jawirkegelapan',    'AKTIF'),
   ('KRY-008', 'sopir',             'joko', :'hash_joko',    'NONAKTIF'),
   ('KRY-009', 'staff_tiket',       'rina', :'hash_rina',    'AKTIF')
 ) AS v(nomor_induk, nama_role, username, password_hash, status_akun)
