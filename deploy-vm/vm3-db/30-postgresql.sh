@@ -51,7 +51,7 @@ log "menulis ${PG_CONF_DIR}/conf.d/90-travel.conf"
 cat > "${PG_CONF_DIR}/conf.d/90-travel.conf" <<EOF
 # deploy-vm/vm3-db/30-postgresql.sh
 listen_addresses = '${DB_HOST},${DB_MGMT_HOST}'
-port = 5432
+port = ${DB_PORT}
 
 password_encryption = 'scram-sha-256'
 
