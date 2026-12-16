@@ -31,16 +31,16 @@ sudo ./50-fail2ban.sh
 ## Verifikasi
 
 ```bash
-# HTTP harus 301 ke HTTPS
-curl -sSI http://10.10.1.11/ | head
+# HTTP harus 301 ke HTTPS (GET, bukan HEAD; dari PowerShell pakai curl.exe)
+curl -sS -o /dev/null -w '%{http_code}\n' http://192.168.18.24/
 
 # Sertifikat dan header (tanpa DNS, pakai IP eksternal VM1)
-curl -sSI --cacert /etc/ssl/travel-app/ca.crt https://10.10.1.11/login
+curl -sS -D - -o /dev/null --cacert /etc/ssl/travel-app/ca.crt https://192.168.18.24/login
 
 # Rate limit login (harus muncul 429 setelah burst)
 for i in $(seq 1 15); do
   curl -s -o /dev/null -w '%{http_code}\n' \
-    --cacert /etc/ssl/travel-app/ca.crt https://10.10.1.11/login
+    --cacert /etc/ssl/travel-app/ca.crt https://192.168.18.24/login
 done
 
 # Firewall

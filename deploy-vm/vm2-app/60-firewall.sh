@@ -6,7 +6,7 @@
 # PENTING: pastikan SSH dari VM4 sudah bisa. Jika terkunci:
 #   masuk konsol VMware, lalu `ufw disable`.
 #
-# Manual: blok `ufw` di bawah dapat diketik langsung.
+# Manual: set `SSH_PORT=6767`, lalu blok `ufw` di bawah dapat diketik langsung.
 # ============================================================================
 
 set -Eeuo pipefail
@@ -17,6 +17,7 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 require_root
 load_env_file "${ENV_FILE:-/etc/travel-app/vm2.env}"
+SSH_PORT=${SSH_PORT:-6767}
 
 sed -i 's/^IPV6=.*/IPV6=no/' /etc/default/ufw
 
@@ -25,7 +26,7 @@ ufw default deny incoming
 ufw default deny outgoing
 ufw default deny routed
 
-ufw allow from "${MGMT_IP}" to any port 22 proto tcp comment 'SSH dari VM4'
+ufw allow from "${MGMT_IP}" to any port "${SSH_PORT}" proto tcp comment 'SSH dari VM4'
 ufw allow from "${PROXY_IP}" to any port 80 proto tcp comment 'HTTP dari VM1'
 
 ufw allow out to "${DB_HOST}" port "${DB_PORT}" proto tcp comment 'PostgreSQL TLS ke VM3'

@@ -9,11 +9,15 @@
 #   apt-get install -y rsyslog chrony ufw fail2ban age gnupg openssh-client \
 #     pgbadger goaccess postgresql-18 postgresql-client-18 postgresql-contrib-18 \
 #     postgresql-18-pgaudit
+#   # age dari apt bisa < 1.4. Kunci post-quantum (age1pq1...) butuh age >= 1.4;
+#   # pasang binary 1.4.0 di /usr/local/bin atau pakai kunci age gaya lama.
 #   # PGDG ditambahkan seperti di VM3 jika perlu.
 #   # pgaudit harus dimuat agar pg_restore bisa membuat extension dari dump VM3:
 #   install -d -m 0755 /etc/postgresql/18/main/conf.d
 #   printf "shared_preload_libraries = 'pgaudit'\n" \
 #     > /etc/postgresql/18/main/conf.d/90-travel-restore.conf
+#   chown postgres:postgres /etc/postgresql/18/main/conf.d/90-travel-restore.conf
+#   chmod 0640 /etc/postgresql/18/main/conf.d/90-travel-restore.conf
 #   pg_ctlcluster 18 main restart
 #   # Log terpusat: Debian memakai root:adm, Ubuntu memakai syslog:adm.
 #   owner=root; id -u syslog >/dev/null 2>&1 && owner=syslog
@@ -39,6 +43,9 @@ if [[ ${USE_PGDG:-0} == 1 ]]; then
     install -d -m 0755 /usr/share/postgresql-common/pgdg
     curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
         -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+    # umask 027 dari common.sh membuat file ini 0640 root:root. User sandbox
+    # apt (_apt) harus bisa membacanya agar sqv tidak menolak repo PGDG.
+    chmod 0644 /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
     # shellcheck disable=SC1091
     . /etc/os-release
     printf 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt %s-pgdg main\n' \
@@ -59,6 +66,12 @@ if [[ -f "/usr/lib/postgresql/${PG_VERSION}/lib/pgaudit.so" ]]; then
 # sudah dimuat di cluster lokal ini.
 shared_preload_libraries = 'pgaudit'
 EOF
+    # File ditulis root dengan umask 027. PostgreSQL membaca conf.d sebagai
+    # user postgres; tanpa chown/chmod service gagal start.
+    chown postgres:postgres \
+        "/etc/postgresql/${PG_VERSION}/main/conf.d/90-travel-restore.conf"
+    chmod 0640 \
+        "/etc/postgresql/${PG_VERSION}/main/conf.d/90-travel-restore.conf"
     pg_ctlcluster "${PG_VERSION}" main restart
 fi
 

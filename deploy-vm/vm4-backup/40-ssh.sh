@@ -3,10 +3,11 @@
 # VM4 — 40-ssh.sh: satu key per tujuan, tanpa forwarding.
 #
 # Manual:
+#   SSH_PORT=6767
 #   install -d -m 0700 /root/.ssh
 #   ssh-keygen -t ed25519 -N '' -C 'vm4@travel-vm1' -f /root/.ssh/travel_vm1_ed25519
 #   # ulangi untuk vm2 dan vm3, lalu salin *.pub ke authorized_keys tujuan.
-#   # tulis /root/.ssh/config (isi di bawah)
+#   # tulis /root/.ssh/config (isi di bawah; setiap Host memakai `Port $SSH_PORT`)
 #
 # Skrip ini TIDAK menyalin public key ke VM lain. Itu dilakukan manual setelah
 # fingerprint host tujuan diverifikasi, supaya tidak ada trust-on-first-use
@@ -21,6 +22,7 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 require_root
 load_env_file "${ENV_FILE:-/etc/travel-app/vm4.env}"
+SSH_PORT=${SSH_PORT:-6767}
 
 ensure_dir /root/.ssh 0700 root root
 
@@ -40,6 +42,7 @@ cat > /root/.ssh/config <<EOF
 
 Host vm1
     HostName ${VM1_MGMT_IP}
+    Port ${SSH_PORT}
     User root
     IdentityFile /root/.ssh/travel_vm1_ed25519
     IdentitiesOnly yes
@@ -50,6 +53,7 @@ Host vm1
 
 Host vm2
     HostName ${VM2_MGMT_IP}
+    Port ${SSH_PORT}
     User root
     IdentityFile /root/.ssh/travel_vm2_ed25519
     IdentitiesOnly yes
@@ -60,6 +64,7 @@ Host vm2
 
 Host vm3
     HostName ${VM3_MGMT_IP}
+    Port ${SSH_PORT}
     User root
     IdentityFile /root/.ssh/travel_vm3_ed25519
     IdentitiesOnly yes

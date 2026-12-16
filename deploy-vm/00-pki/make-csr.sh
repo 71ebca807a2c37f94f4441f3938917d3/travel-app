@@ -14,8 +14,8 @@
 #   PKI_DIR="$HOME/travel-pki" ./make-csr.sh <nama> <CN> <SAN>
 #
 # Contoh VM1 (lab tanpa DNS, pakai IP eksternal):
-#   PKI_DIR="$HOME/travel-pki" ./make-csr.sh vm1 "10.10.1.11" \
-#     "IP:10.10.1.11"
+#   PKI_DIR="$HOME/travel-pki" ./make-csr.sh vm1 "192.168.18.24" \
+#     "IP:192.168.18.24"
 #
 # Contoh VM3 (dua alamat, karena VM2 memakai SEG-DB dan VM4 memakai SEG-MGMT):
 #   PKI_DIR="$HOME/travel-pki" ./make-csr.sh vm3 "10.10.22.13" \
@@ -29,8 +29,8 @@
 #   install -d -m 0700 "$PKI_DIR"
 #   openssl req -new -newkey rsa:3072 -nodes \
 #     -keyout "$PKI_DIR/vm1.key" -out "$PKI_DIR/vm1.csr" \
-#     -subj "/CN=10.10.1.11" \
-#     -addext "subjectAltName=IP:10.10.1.11"
+#     -subj "/CN=192.168.18.24" \
+#     -addext "subjectAltName=IP:192.168.18.24"
 #   chmod 0600 "$PKI_DIR/vm1.key"
 #   chmod 0644 "$PKI_DIR/vm1.csr"
 #
@@ -51,7 +51,7 @@ warn() { printf 'WARN: %s\n' "$*" >&2; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ -n $NAME && -n $CN && -n $SAN ]] || \
-    die "pakai: $0 <nama> <CN> <SAN>  (contoh: $0 vm1 10.10.1.11 'IP:10.10.1.11')"
+    die "pakai: $0 <nama> <CN> <SAN>  (contoh: $0 vm1 192.168.18.24 'IP:192.168.18.24')"
 [[ $NAME =~ ^[A-Za-z0-9_-]+$ ]] || die "nama hanya boleh huruf, angka, minus, underscore"
 [[ $SAN == *:* ]] || die "SAN harus berformat DNS:... atau IP:..."
 command -v openssl >/dev/null || die "openssl tidak ditemukan"

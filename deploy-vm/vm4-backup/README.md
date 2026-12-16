@@ -40,6 +40,48 @@ age-keygen -o age.key
 - Simpan salinan private key di media offline. Tanpa itu backup tidak bisa
   direstore.
 
+Sejak age **1.4.0**, `age-keygen` membuat kunci post-quantum secara default:
+public key `age1pq1...` dan private `AGE-SECRET-KEY-PQ-...`. Kunci seperti itu
+**hanya bisa dipakai age >= 1.4**. Debian trixie mengemas age yang lebih lama,
+jadi cek versi di VM4 sebelum memakai kunci PQ:
+
+```bash
+age --version
+```
+
+Jika hasilnya < 1.4, pilih salah satu:
+
+- pasang binary age 1.4.0 di `/usr/local/bin` (menang atas `/usr/bin`), atau
+- buat kunci gaya lama dengan age yang terpasang, lalu pakai kunci itu.
+
+Pasang age 1.4.0 di VM4 (arsip **linux-amd64**, bukan darwin):
+
+```bash
+cd /root
+wget https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+sha256sum age-v1.4.0-linux-amd64.tar.gz
+# 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+tar -xzf age-v1.4.0-linux-amd64.tar.gz
+install -m 0755 age/age /usr/local/bin/age
+install -m 0755 age/age-keygen /usr/local/bin/age-keygen
+hash -r
+type -a age age-keygen      # /usr/local/bin harus lebih dulu
+age --version               # 1.4.0
+```
+
+Arsip `darwin-*` adalah binary macOS; jangan dipakai di VM Debian.
+
+Verifikasi pasangan kunci sebelum backup pertama:
+
+```bash
+age-keygen -y /etc/travel-app/age.key     # harus sama dengan AGE_RECIPIENT
+grep '^AGE_RECIPIENT=' /etc/travel-app/backup.env
+```
+
+`age: error: invalid recipient encoding: invalid checksum` atau
+`age-keygen: malformed secret key: unknown type "AGE-SECRET-KEY-PQ-"` berarti
+versi age di VM4 lebih lama dari kunci, bukan kunci yang rusak.
+
 ## Uji manual
 
 ```bash

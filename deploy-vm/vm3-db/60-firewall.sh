@@ -2,7 +2,7 @@
 # ============================================================================
 # VM3 — 60-firewall.sh: PostgreSQL hanya dari VM2 dan VM4.
 #
-# Manual: blok `ufw` di bawah.
+# Manual: set `SSH_PORT=6767`, lalu blok `ufw` di bawah.
 # Jika terkunci dari SSH: masuk konsol VMware, `ufw disable`.
 # ============================================================================
 
@@ -14,6 +14,7 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 require_root
 load_env_file "${ENV_FILE:-/etc/travel-app/vm3.env}"
+SSH_PORT=${SSH_PORT:-6767}
 
 sed -i 's/^IPV6=.*/IPV6=no/' /etc/default/ufw
 
@@ -22,7 +23,7 @@ ufw default deny incoming
 ufw default deny outgoing
 ufw default deny routed
 
-ufw allow from "${MGMT_IP}" to any port 22 proto tcp comment 'SSH dari VM4'
+ufw allow from "${MGMT_IP}" to any port "${SSH_PORT}" proto tcp comment 'SSH dari VM4'
 ufw allow from "${APP_IP}" to any port 6969 proto tcp comment 'PostgreSQL dari VM2'
 ufw allow from "${MGMT_IP}" to any port 6969 proto tcp comment 'pg_dump/backup dari VM4'
 

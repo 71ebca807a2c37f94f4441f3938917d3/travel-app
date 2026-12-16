@@ -11,10 +11,10 @@ Database : PostgreSQL 18
  
 ```mermaid
 flowchart LR
-    ATK["Tim lawan<br/>(10.30.3.0/24)"]
+    ATK["Tim lawan<br/>(jaringan eksternal)"]
 
     subgraph LAB["Laptop host VMware (LAN Segment)"]
-        VM1["VM1 Reverse Proxy<br/>10.10.1.11 (ekst) / 10.10.11.11 / 10.10.33.11"]
+        VM1["VM1 Reverse Proxy<br/>192.168.18.24 (ekst) / 10.10.11.11 / 10.10.33.11"]
         VM2["VM2 Web/App<br/>10.10.11.12 / 10.10.22.12 / 10.10.33.12"]
         VM3["VM3 Database<br/>10.10.22.13 / 10.10.33.13"]
         VM4["VM4 Backup + Monitoring<br/>10.10.33.14"]
@@ -23,9 +23,9 @@ flowchart LR
     ATK -->|"HTTPS 443 (80 redirect)"| VM1
     VM1 -->|"SEG-APP: HTTP 80"| VM2
     VM2 -->|"SEG-DB: PostgreSQL 6969 (TLS)"| VM3
-    VM4 -.->|"SEG-MGMT: SSH 22"| VM1
-    VM4 -.->|"SEG-MGMT: SSH 22"| VM2
-    VM4 -.->|"SEG-MGMT: SSH 22 + backup 6969"| VM3
+    VM4 -.->|"SEG-MGMT: SSH 6767"| VM1
+    VM4 -.->|"SEG-MGMT: SSH 6767"| VM2
+    VM4 -.->|"SEG-MGMT: SSH 6767 + backup 6969"| VM3
     VM1 & VM2 & VM3 -.->|"SEG-MGMT: log 514/tcp, NTP 123/udp"| VM4
 ```
  
@@ -40,7 +40,7 @@ Semua koneksi lain ditolak (default deny di ufw).
 | Tim lawan | VM1 | Eksternal | TCP 443 (80 hanya redirect) | Akses web |
 | VM1 | VM2 | SEG-APP | TCP 80 | Meneruskan request (proxy_pass) |
 | VM2 | VM3 | SEG-DB | TCP 6969 (TLS) | Query aplikasi |
-| VM4 | VM1, VM2, VM3 | SEG-MGMT | TCP 22 | Administrasi lewat SSH |
+| VM4 | VM1, VM2, VM3 | SEG-MGMT | TCP 6767 | Administrasi lewat SSH |
 | VM4 | VM3 | SEG-MGMT | TCP 6969 (TLS) | Backup `pg_dump` (role `backup_ro`) |
 | VM1, VM2, VM3 | VM4 | SEG-MGMT | TCP 514 | Pengiriman log (rsyslog) |
 | VM1, VM2, VM3 | VM4 | SEG-MGMT | UDP 123 | Sinkronisasi waktu (chrony) |
@@ -49,7 +49,7 @@ Tiga lapis (proxy, aplikasi, database) ditambah satu node manajemen. Tiap lapis 
  
 | Segmen | Subnet | Anggota |
 |---|---|---|
-| Eksternal (bridged) | 10.10.1.0/24 (VM1 .11; lawan 10.30.3.0/24) | VM1 |
+| Eksternal (bridged) | 192.168.18.0/24 (VM1 .53; penguji di segmen ini) | VM1 |
 | SEG-APP | 10.10.11.0/24 | VM1 (.11), VM2 (.12) |
 | SEG-DB | 10.10.22.0/24 | VM2 (.12), VM3 (.13) |
 | SEG-MGMT | 10.10.33.0/24 | VM1 (.11), VM2 (.12), VM3 (.13), VM4 (.14) |
@@ -90,7 +90,7 @@ Tiga lapis (proxy, aplikasi, database) ditambah satu node manajemen. Tiap lapis 
 ## Di Luar VM
  
 - **Laptop tim (offline):** root CA dan kunci privat backup. Kunci CA tidak boleh ada di VM mana pun, dan perangkatnya di luar scope pentest.
-- **MikroTik/AP:** jaringan tertutup tanpa uplink kampus, password default diganti, service tidak perlu dimatikan. VM1 statis di `10.10.1.11`; MikroTik me-route `10.30.3.0/24` (lawan) dan `10.10.1.0/24` (VM/tim). SEG-APP, SEG-DB, dan SEG-MGMT tidak diekspos ke lawan.
+- **MikroTik/AP:** jaringan tertutup tanpa uplink kampus, password default diganti, service tidak perlu dimatikan. VM1 statis di `192.168.18.24` pada segmen eksternal lab (`192.168.18.0/24`); penguji terhubung ke segmen itu. Jika memakai MikroTik/router, route jaringan penguji ke segmen eksternal tersebut. SEG-APP, SEG-DB, dan SEG-MGMT tidak diekspos ke penguji.
 - **Laptop host:** inbound diblokir di firewall Windows pada profil jaringan itu, dan VM dipasang di LAN Segment, bukan Host-only.
  
 ## Berlaku di Semua VM

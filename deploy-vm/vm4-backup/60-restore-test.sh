@@ -54,6 +54,19 @@ EOF
 
 systemctl daemon-reload
 
+# Recipient dan private key harus sepasang. Kalau tidak, backup terenkripsi ke
+# kunci lain dan uji restore selalu gagal walau timer menyala.
+if [[ -f /etc/travel-app/backup.env && -r /etc/travel-app/age.key ]] \
+    && command -v age-keygen >/dev/null 2>&1; then
+    identity_pub=$(age-keygen -y /etc/travel-app/age.key 2>/dev/null || true)
+    # shellcheck disable=SC1091
+    configured_pub=$(set -a; . /etc/travel-app/backup.env; set +a; printf '%s' "${AGE_RECIPIENT:-}")
+    if [[ -n ${identity_pub} && ${configured_pub} != "${identity_pub}" ]]; then
+        warn "AGE_RECIPIENT di backup.env tidak cocok dengan /etc/travel-app/age.key"
+        warn "perbaiki dengan: age-keygen -y /etc/travel-app/age.key"
+    fi
+fi
+
 if [[ -f /etc/travel-app/backup.env ]] \
     && ! grep -q '__GANTI__' /etc/travel-app/backup.env \
     && [[ -r /etc/travel-app/age.key ]]; then

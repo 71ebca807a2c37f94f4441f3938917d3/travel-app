@@ -7,6 +7,8 @@
 #   cat >/etc/postgresql/$PG_VER/main/conf.d/90-travel.conf <<'EOF'
 #   ...isi di bawah...
 #   EOF
+#   chown postgres:postgres /etc/postgresql/$PG_VER/main/conf.d/90-travel.conf
+#   chmod 0640 /etc/postgresql/$PG_VER/main/conf.d/90-travel.conf
 #   pg_ctlcluster $PG_VER main restart
 #   sudo -u postgres psql -Atc 'SHOW ssl;'
 #   cat >/etc/rsyslog.d/49-postgresql.conf <<'EOF'
@@ -77,6 +79,11 @@ idle_in_transaction_session_timeout = '10s'
 lock_timeout = '3s'
 max_connections = 50
 EOF
+
+# File ditulis root dengan umask 027. PostgreSQL membaca conf.d sebagai user
+# postgres; tanpa chown/chmod service gagal start dengan Permission denied.
+chown postgres:postgres "${PG_CONF_DIR}/conf.d/90-travel.conf"
+chmod 0640 "${PG_CONF_DIR}/conf.d/90-travel.conf"
 
 # Kirim file log PostgreSQL ke rsyslog supaya diteruskan ke VM4.
 cat > /etc/rsyslog.d/49-postgresql.conf <<EOF

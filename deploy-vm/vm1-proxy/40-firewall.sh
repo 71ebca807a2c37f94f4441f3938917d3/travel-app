@@ -6,9 +6,11 @@
 # Jika SSH terputus, masuk lewat konsol VMware lalu:
 #   ufw disable
 #
-# Tanpa skrip, perintah manualnya persis sama dengan blok `ufw` di bawah.
-# Cek interface dulu:
-#   ip -br addr
+# Manual:
+#   SSH_PORT=6767
+#   perintah manualnya persis sama dengan blok `ufw` di bawah.
+#   Cek interface dulu:
+#     ip -br addr
 # ============================================================================
 
 set -Eeuo pipefail
@@ -19,6 +21,7 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 require_root
 load_env_file "${ENV_FILE:-/etc/travel-app/vm1.env}"
+SSH_PORT=${SSH_PORT:-6767}
 
 log "menonaktifkan IPv6 di ufw"
 sed -i 's/^IPV6=.*/IPV6=no/' /etc/default/ufw
@@ -30,7 +33,7 @@ ufw default deny outgoing
 ufw default deny routed
 
 # Manajemen hanya dari VM4.
-ufw allow in on "${MGMT_IFACE}" from "${MGMT_IP}" to any port 22 proto tcp comment 'SSH dari VM4'
+ufw allow in on "${MGMT_IFACE}" from "${MGMT_IP}" to any port "${SSH_PORT}" proto tcp comment 'SSH dari VM4'
 
 # Hanya port web yang terekspos ke jaringan pentest.
 ufw allow in on "${EXTERNAL_IFACE}" to any port 80 proto tcp comment 'HTTP redirect'

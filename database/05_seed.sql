@@ -27,13 +27,13 @@ ON CONFLICT (nama_role) DO NOTHING;
 INSERT INTO app.karyawan
   (nomor_induk, nama_karyawan, nomor_telepon, alamat, status_karyawan)
 VALUES
-  ('KRY-001', 'Bima Ade',      '0812-0000-0001', 'Cilacap', 'AKTIF'),
-  ('KRY-002', 'Mikel Zain',    '0812-0000-0002', 'Cilacap', 'AKTIF'),
+  ('KRY-001', 'Lucky Yono',    '0812-0000-0001', 'Cilacap', 'AKTIF'),
+  ('KRY-002', 'Dimas Udin',    '0812-0000-0002', 'Cilacap', 'AKTIF'),
   ('KRY-003', 'Raja Ubaid',    '0812-0000-0003', 'Cilacap', 'AKTIF'),
   ('KRY-004', 'Ryan Nabil',    '0812-0000-0004', 'Cilacap', 'AKTIF'),
   ('KRY-005', 'Sabilar Rasyad', '0812-0000-0005', 'Cilacap', 'AKTIF'),
-  ('KRY-006', 'Dimas Udin',   '0812-0000-0006', 'Cilacap', 'AKTIF'),
-  ('KRY-007', 'Lucky Yono',   '0812-0000-0007', 'Cilacap', 'AKTIF'),
+  ('KRY-006', 'Mikel Zain',   '0812-0000-0006', 'Cilacap', 'AKTIF'),
+  ('KRY-007', 'Bima Ade',     '0812-0000-0007', 'Cilacap', 'AKTIF'),
   ('KRY-008', 'Joko Susilo',   '0812-0000-0008', 'Cilacap', 'AKTIF'),
   ('KRY-009', 'Rina Marlina',  '0812-0000-0009', 'Cilacap', 'NONAKTIF')
 ON CONFLICT (nomor_induk) DO NOTHING;

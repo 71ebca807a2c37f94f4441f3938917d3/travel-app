@@ -10,7 +10,7 @@
       <nama>.crt  sertifikat server, disalin ke VM tujuan
 
     Nama vm1 dan vm3 memakai preset lab:
-      vm1: CN 10.10.1.11, SAN IP:10.10.1.11
+      vm1: CN 192.168.18.24, SAN IP:192.168.18.24
       vm3: CN 10.10.22.13, SAN IP:10.10.22.13,IP:10.10.33.13
 
     Untuk nama/host lain, isi -CommonName dan -San. Passphrase ca.key
@@ -27,11 +27,11 @@
 .EXAMPLE
     # Hostname hanya cocok jika klien memakai entri hosts/DNS.
     .\New-TravelCert.ps1 vm1 -CommonName travel.lab.local `
-        -San "DNS:travel.lab.local,IP:10.10.1.11"
+        -San "DNS:travel.lab.local,IP:192.168.18.24"
 
 .NOTES
     Manual (tanpa skrip), dari PowerShell di folder kerja PKI:
-      openssl req -new -newkey rsa:3072 -nodes -keyout vm1.key -out vm1.csr -subj "/CN=10.10.1.11" -addext "subjectAltName=IP:10.10.1.11"
+      openssl req -new -newkey rsa:3072 -nodes -keyout vm1.key -out vm1.csr -subj "/CN=192.168.18.24" -addext "subjectAltName=IP:192.168.18.24"
       # buat vm1.ext berisi: subjectAltName, basicConstraints=CA:FALSE,
       # keyUsage=digitalSignature,keyEncipherment, extendedKeyUsage=serverAuth
       openssl x509 -req -in vm1.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 365 -sha256 -extfile vm1.ext -out vm1.crt
@@ -60,7 +60,7 @@ $PkiDir = Resolve-PkiDir -PkiDir $PkiDir
 $openssl = Get-OpenSslPath
 
 $presets = @{
-    vm1 = @{ CommonName = '10.10.1.11'; San = 'IP:10.10.1.11' }
+    vm1 = @{ CommonName = '192.168.18.24'; San = 'IP:192.168.18.24' }
     vm3 = @{ CommonName = '10.10.22.13'; San = 'IP:10.10.22.13,IP:10.10.33.13' }
 }
 if ($presets.ContainsKey($Name)) {

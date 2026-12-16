@@ -5,7 +5,7 @@
 # Manual:
 #   apt-get update
 #   apt-get install -y nginx php-fpm php-cli php-pgsql rsync openssl \
-#     ufw fail2ban rsyslog chrony aide apparmor apparmor-utils auditd
+#     ufw fail2ban rsyslog chrony aide aide-common apparmor apparmor-utils auditd
 #   timedatectl set-timezone Asia/Jakarta
 #   (sysctl + rsyslog + chrony seperti lib/common.sh)
 # ============================================================================
@@ -33,6 +33,7 @@ apt_install \
     rsyslog \
     chrony \
     aide \
+    aide-common \
     apparmor \
     apparmor-utils \
     auditd

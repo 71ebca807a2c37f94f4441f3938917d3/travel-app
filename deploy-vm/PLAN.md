@@ -6,6 +6,11 @@ arsitektur tetap di `arch-plan.md`; peta VM dan lokasi file rahasia ada di
 
 Aturan umum:
 
+- Skrip deploy dijalankan sebagai **root**. Jika sudah login root, hilangkan
+  `sudo`; paket `sudo` tidak wajib ada di VM.
+- SSH lab ini memakai port **6767**, bukan 22. Port server diatur di Fase 1;
+  nilai `SSH_PORT` pada `vmN.env` dipakai firewall dan `/root/.ssh/config` VM4.
+  Jangan hardcode port 22 di aturan ufw atau config SSH.
 - Satu fase selesai dan diverifikasi sebelum fase berikutnya.
 - Snapshot VM sebelum setiap fase yang mengubah firewall/TLS.
 - Jangan menyalin `ca.key`, `backup.env`, atau `db.env` ke VM yang tidak
@@ -28,27 +33,46 @@ Jalankan dari `deploy-vm\00-pki\windows`.
 | 0.5 Siapkan kunci age | `age-keygen -o age.key` di laptop | public key dicatat, private key disimpan offline |
 | 0.6 Simpan salinan | `ca.key`, `vm1.key`, `vm3.key`, `age.key` | media offline/terenkripsi, bukan di VM/repo |
 
-Gate: `ca.crt` bisa diverifikasi, SAN VM1 memuat IP eksternal `10.10.1.11`, SAN
+Gate: `ca.crt` bisa diverifikasi, SAN VM1 memuat IP eksternal `192.168.18.24`, SAN
 VM3 memuat `10.10.22.13` dan `10.10.33.13`, dan public key setiap `.crt` cocok
-dengan `.key` di folder PKI Windows. Lab ini tidak memakai DNS; lawan mengakses
-`https://10.10.1.11` dari `10.30.3.0/24`, dan MikroTik me-route kedua subnet.
+dengan `.key` di folder PKI Windows. Lab ini tidak memakai DNS; penguji
+mengakses `https://192.168.18.24` dari segmen eksternal lab (`192.168.18.0/24`).
+
+Catatan age: mulai age 1.4.0, `age-keygen` menghasilkan kunci post-quantum
+(`age1pq1...` / `AGE-SECRET-KEY-PQ-...`) yang hanya dibaca age >= 1.4. Debian
+trixie mengemas age lebih lama, jadi samakan versi di VM4 (binary 1.4.0 di
+`/usr/local/bin`) atau buat kunci gaya lama. Tanpa itu backup berhenti di
+`invalid recipient encoding`.
 
 ## Fase 1 — Infrastruktur VMware
 
 1. Buat empat VM Debian 13 di LAN Segment sesuai `arch-plan.md`.
 2. Pasang alamat:
-   - VM1 `10.10.1.11/24` (eksternal/MikroTik), `10.10.11.11/24`, `10.10.33.11/24`.
+   - VM1 `192.168.18.24/24` (eksternal), `10.10.11.11/24`, `10.10.33.11/24`.
    - VM2 `10.10.11.12/24`, `10.10.22.12/24`, `10.10.33.12/24`.
    - VM3 `10.10.22.13/24`, `10.10.33.13/24`.
    - VM4 `10.10.33.14/24`.
 3. Pastikan route antar segmen hanya lewat interface yang benar; tidak ada
    gateway default ke internet di VM3.
-4. Snapshot semua VM (baseline kosong).
-5. Catat nama interface tiap VM (`ip -br addr`) untuk file `vmN.env`.
+4. Set port SSH **6767** di keempat VM. Lakukan dari konsol VMware, bukan dari
+   sesi SSH port 22, karena koneksi lama bisa terputus:
+   ```bash
+   install -d -m 0755 /etc/ssh/sshd_config.d
+   printf 'Port 6767\n' > /etc/ssh/sshd_config.d/00-travel-port.conf
+   chmod 0644 /etc/ssh/sshd_config.d/00-travel-port.conf
+   sshd -t
+   systemctl restart ssh
+   ss -lntp | grep ':6767'
+   ```
+   Jika `ssh.socket` aktif, pastikan `ListenStream` juga 6767 atau matikan
+   socket activation sebelum mengandalkan port dari `sshd_config`.
+5. Snapshot semua VM (baseline kosong).
+6. Catat nama interface tiap VM (`ip -br addr`) untuk file `vmN.env`.
 
 Gate: VM4 bisa `ping` alamat manajemen VM1–VM3; VM1 tidak bisa `ping` VM3;
-VM2 tidak bisa `ping` VM1 lewat SEG-DB. Internet masih boleh aktif selama paket
-belum terpasang; `ufw` di fase masing-masing yang akan memutus egress.
+VM2 tidak bisa `ping` VM1 lewat SEG-DB; setiap VM mendengarkan SSH di 6767.
+Internet masih boleh aktif selama paket belum terpasang; `ufw` di fase
+masing-masing yang akan memutus egress.
 
 ## Fase 2 — CA dan secret di VM
 
@@ -112,6 +136,28 @@ sudo -u postgres psql -c "SELECT * FROM pg_hba_file_rules WHERE error IS NOT NUL
 `40-schema.sh` menjalankan `99_verify.sql` sebelum `08_backup.sql`. Jangan
 mengubah urutan itu tanpa menyesuaikan hitungan view di `99_verify.sql`.
 
+`SEED_*_PW` di `db.env` wajib 12-128 byte karena aplikasi menolak password di
+luar rentang itu sebelum hash dicek. Kalau nilainya diubah setelah seed
+berjalan, `05_seed.sql` tidak menimpa akun yang sudah ada; pakai:
+
+```bash
+sudo ./45-reset-seed-pw.sh
+```
+
+Skrip itu hanya menulis ulang `password_hash` sembilan akun seed, aman
+dijalankan berulang, dan tidak mencetak hash ke layar atau log.
+
+Peta akun seed (username → nama karyawan → role) ada di
+`deploy-vm/vm3-db/README.md`. Database yang terlanjur di-seed dengan peta nama
+lama diperbaiki dengan:
+
+```bash
+sudo ./46-sync-seed-nama.sh
+```
+
+Skrip itu hanya menyentuh `app.karyawan.nama_karyawan` dan idempoten; seed baru
+dari `database/05_seed.sql` sudah memakai peta yang benar.
+
 ## Fase 5 — VM2 aplikasi
 
 ```bash
@@ -129,13 +175,27 @@ sudo ./70-aide.sh
 Gate:
 
 ```bash
-curl -sSI http://127.0.0.1/login            # 200/303 dari VM2
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1/login  # 200/303 dari VM2
 sudo -u www-data php -r '...'               # koneksi DB dengan TLS: on
 ```
 
 Belum ada trafik dari VM1 sampai Fase 6. Jangan menyalakan `60-firewall.sh`
 sebelum key SSH VM4 terpasang; jika terkunci, masuk konsol VMware dan
 `ufw disable`.
+
+`70-aide.sh` butuh `aide` **dan** `aide-common` (konfigurasi + `aideinit`).
+VM2 tidak punya internet setelah `60-firewall.sh`, jadi siapkan `.deb` offline
+(`aide`, `aide-common`, `liblockfile1`, `ucf`) sesuai trixie/amd64, lalu
+`dpkg -i` sebelum menjalankan skrip. Rincian dan tabel troubleshooting ada di
+`deploy-vm/vm2-app/README.md` bagian "AIDE tanpa internet".
+
+Gate tambahan setelah AIDE terpasang:
+
+```bash
+sudo aide --config /etc/aide/aide.conf --check   # exit 0
+auditctl -l | grep travel                        # tiga watch rule
+aa-status | head -3                              # AppArmor aktif
+```
 
 ## Fase 6 — VM1 reverse proxy
 
@@ -151,16 +211,18 @@ sudo ./50-fail2ban.sh
 Gate:
 
 ```bash
-curl -sSI http://10.10.1.11/ | head              # 301 ke HTTPS
-curl -sSI --cacert ca.crt https://10.10.1.11/login
+curl -sS -o /dev/null -w '%{http_code}\n' http://192.168.18.24/   # 301 ke HTTPS
+curl -sS -D - -o /dev/null --cacert ca.crt https://192.168.18.24/login
 sudo nginx -t
 sudo fail2ban-client status
 ```
 
 Lab ini tidak memakai DNS. `SERVER_NAME` di `vm1.env` dan `BASE_URL` di
-`vm2.env` sama-sama memakai `10.10.1.11`; jangan mencampur hostname dan IP
+`vm2.env` sama-sama memakai `192.168.18.24`; jangan mencampur hostname dan IP
 karena cookie `__Host-` dan pemeriksaan origin CSRF akan gagal. Jalankan gate
-dari host yang bisa me-route ke `10.10.1.0/24`.
+dari host yang bisa menjangkau `192.168.18.0/24`; di PowerShell pakai
+`curl.exe` dan `-o NUL` (bukan `/dev/null`), karena `curl` adalah alias
+`Invoke-WebRequest`.
 
 ## Fase 7 — VM4 backup, restore test, monitoring, firewall
 
@@ -195,7 +257,10 @@ systemctl list-timers 'travel-*'
    5432 harus tertutup; VM3 tidak
    bisa keluar internet setelah `60-firewall.sh`.
 3. **TLS**: `openssl s_client` memakai `ca.crt`; database hanya `hostssl`;
-   `sslmode=verify-full` berhasil dari VM2.
+   `sslmode=verify-full` berhasil dari VM2. Mesin penguji memakai `ca.crt`
+   yang sama (impor ke trust store) atau menerima peringatan sertifikat saat
+   membuka `https://192.168.18.24`. Peringatan itu tidak mengurangi keamanan
+   transport, karena TLS tetap aktif dan sertifikat tetap memuat SAN yang benar.
 4. **Log terpusat**: `/var/log/remote/` berisi file per host; baris login dan
    error nginx muncul di VM4.
 5. **Backup**: file `.dump.age` ada, checksum cocok, `app.backup_log` mencatat
@@ -236,9 +301,9 @@ Jika VM harus dibangun ulang:
 - Menyalin public key SSH VM4 ke `authorized_keys` VM1–VM3 setelah fingerprint
   diverifikasi.
 - Menyiapkan MikroTik, LAN Segment VMware, snapshot, dan firewall host laptop.
-- Me-route `10.30.3.0/24` (lawan) ke `10.10.1.0/24` (VM dan tim) di MikroTik,
-  dengan VM1 statis di `10.10.1.11`. VM1 juga butuh return route/default
-  gateway ke MikroTik untuk membalas `10.30.3.0/24`.
+- Me-route jaringan penguji ke segmen eksternal `192.168.18.0/24` (VM1
+  `192.168.18.24`) di router/MikroTik. VM1 juga butuh return route/default
+  gateway ke jaringan penguji.
 - Menjaga SEG-APP `10.10.11.0/24`, SEG-DB `10.10.22.0/24`, dan SEG-MGMT
   `10.10.33.0/24` tetap internal; jangan me-route segmen itu ke lawan.
 - Menyalin file rahasia antar-VM lewat jalur aman.

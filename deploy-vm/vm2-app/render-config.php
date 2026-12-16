@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Dipanggil oleh 40-config.sh; tidak membaca file secret sendiri.
  *
  * Contoh manual:
- *   TRAVEL_BASE_URL=https://10.10.1.11 \
+ *   TRAVEL_BASE_URL=https://192.168.18.24 \
  *   TRAVEL_DB_HOST=10.10.22.13 ... \
  *   php render-config.php /var/www/travel-app/config/config.php
  *

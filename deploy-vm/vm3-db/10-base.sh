@@ -9,6 +9,8 @@
 #   install -d /usr/share/postgresql-common/pgdg
 #   curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
 #     -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+#   # umask skrip 027 membuat curl menulis 0640; sqv/_apt harus bisa membaca.
+#   chmod 0644 /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
 #   echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] \
 #     https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release; echo $VERSION_CODENAME)-pgdg main" \
 #     > /etc/apt/sources.list.d/pgdg.list
@@ -38,6 +40,9 @@ if [[ ${USE_PGDG:-0} == 1 ]]; then
     install -d -m 0755 /usr/share/postgresql-common/pgdg
     curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
         -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+    # umask 027 dari common.sh membuat file ini 0640 root:root. User sandbox
+    # apt (_apt) harus bisa membacanya agar sqv tidak menolak repo PGDG.
+    chmod 0644 /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
     # shellcheck disable=SC1091
     . /etc/os-release
     printf 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt %s-pgdg main\n' \

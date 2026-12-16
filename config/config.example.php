@@ -21,9 +21,9 @@ return [
         'name'     => 'Ces Mangkati',
         'env'      => 'production',
         // Lab ini tidak memakai DNS dan diakses lewat IP eksternal VM1
-        // (10.10.1.11). Nilai ini harus sama dengan SERVER_NAME di
+        // (192.168.18.24). Nilai ini harus sama dengan SERVER_NAME di
         // /etc/travel-app/vm1.env.
-        'base_url' => 'https://10.10.1.11',
+        'base_url' => 'https://192.168.18.24',
         'version'  => '1.0.0',
     ],
 

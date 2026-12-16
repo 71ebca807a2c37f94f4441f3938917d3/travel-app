@@ -80,13 +80,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\New-TravelCert.ps1 vm1
 Preset `vm1` memakai:
 
 ```text
-CN  = 10.10.1.11
-SAN = IP:10.10.1.11
+CN  = 192.168.18.24
+SAN = IP:192.168.18.24
 ```
 
 Deployment ini **tidak memakai DNS**: nginx dan aplikasi diakses lewat
-`https://10.10.1.11`, yaitu IP eksternal VM1 di jaringan MikroTik
-(`10.10.1.0/24`). Lawan berada di `10.30.3.0/24` dan di-route oleh MikroTik.
+`https://192.168.18.24`, yaitu IP eksternal VM1 di segmen eksternal lab
+(`192.168.18.0/24`). Penguji terhubung ke segmen itu; jika memakai
+MikroTik/router, route jaringan penguji ke segmen tersebut.
 Kalau memakai hostname, setiap klien butuh entri `hosts` atau DNS dan
 `BASE_URL` harus memakai hostname yang sama.
 
@@ -115,18 +116,18 @@ entri `hosts` atau DNS):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\New-TravelCert.ps1 vm1 `
   -CommonName travel.lab.local `
-  -San "DNS:travel.lab.local,IP:10.10.1.11"
+  -San "DNS:travel.lab.local,IP:192.168.18.24"
 ```
 
 Contoh menambah IP internal untuk tes dari SEG-APP (opsional):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\New-TravelCert.ps1 vm1 `
-  -CommonName 10.10.1.11 `
-  -San "IP:10.10.1.11,IP:10.10.11.11"
+  -CommonName 192.168.18.24 `
+  -San "IP:192.168.18.24,IP:10.10.11.11"
 ```
 
-`BASE_URL` tetap memakai `10.10.1.11`; jangan mengharapkan POST/login berhasil
+`BASE_URL` tetap memakai `192.168.18.24`; jangan mengharapkan POST/login berhasil
 lewat IP internal karena origin CSRF terikat ke `BASE_URL`.
 
 Nama file tetap `vm1.*` karena skrip TLS VM1 mengharapkan nama itu.
@@ -212,7 +213,84 @@ Skrip `New-TravelCert.ps1` sudah menjalankan pemeriksaan rantai, kecocokan
 public key, dan `-checkhost`/`-checkip` untuk setiap SAN sebelum mencetak
 perintah penyalinan.
 
-## Larangan
+## Verifikasi HTTPS dari Windows
+
+`curl.exe` di Windows memakai backend **schannel**, bukan OpenSSL. Dua akibatnya:
+
+- Opsi `--cacert` **diabaikan**; schannel hanya memakai certificate store Windows.
+- Di lab offline, pemeriksaan revocation (CRL/OCSP) tidak bisa dihubungi, jadi
+  muncul:
+
+```text
+curl: (60) schannel: CertGetCertificateChain trust error CERT_TRUST_REVOCATION_STATUS_UNKNOWN
+```
+
+Itu bukan tanda sertifikat salah. Pilih salah satu jalur berikut.
+
+**A. Validasi dengan curl OpenSSL (paling dekat dengan gate deployment).**
+Jalankan dari Git Bash atau WSL, yang curl-nya memakai OpenSSL sehingga
+`--cacert` benar-benar dipakai dan revocation tidak dicek:
+
+```bash
+curl -sS -D - -o /dev/null --cacert /c/Users/<nama>/travel-pki/ca.crt \
+  https://192.168.18.24/login
+```
+
+**B. Pakai schannel dengan CA diimpor (sekali per mesin).**
+Impor `ca.crt` ke Trusted Root hanya di laptop lab, lalu matikan cek revocation
+yang memang tidak tersedia offline:
+
+```powershell
+Import-Certificate -FilePath "$env:USERPROFILE\travel-pki\ca.crt" `
+  -CertStoreLocation Cert:\LocalMachine\Root
+curl.exe -sS --ssl-no-revoke -D - -o NUL https://192.168.18.24/login
+```
+
+Hapus lagi setelah pengujian bila laptop dipakai di luar lab:
+
+```powershell
+Get-ChildItem Cert:\LocalMachine\Root |
+  Where-Object { $_.Subject -like '*Travel Lab Private CA*' } |
+  Remove-Item
+```
+
+`--ssl-no-revoke` hanya mematikan pemeriksaan revocation; rantai sertifikat dan
+SAN tetap divalidasi. Jangan memakai `-k`, karena itu melewati keduanya dan
+membuat gate SAN tidak berarti.
+
+**C. Browser Chromium (Chrome, Edge, Brave).**
+Di Windows, browser Chromium memakai certificate store Windows yang sama, jadi
+impor CA sudah cukup — tidak ada pengaturan CA khusus per browser:
+
+```powershell
+# CurrentUser cukup untuk browser; tidak perlu Administrator.
+Import-Certificate -FilePath "$env:USERPROFILE\travel-pki\ca.crt" `
+  -CertStoreLocation Cert:\CurrentUser\Root
+```
+
+Setelah impor, tutup **semua** proses browser (termasuk ikon di tray dan proses
+latar), lalu buka lagi. Chromium menyimpan hasil verifikasi sertifikat per
+proses, sehingga menutup tab saja tidak cukup. Cara cepat memastikan store
+sudah berisi CA:
+
+```powershell
+Get-ChildItem Cert:\CurrentUser\Root |
+  Where-Object { $_.Subject -like '*Travel Lab Private CA*' } |
+  Format-List Subject, Thumbprint, NotAfter
+```
+
+Kalau gembok masih "Not secure" dengan `ERR_CERT_AUTHORITY_INVALID`, CA yang
+diimpor bukan CA yang menandatangani `vm1.crt`. Cocokkan thumbprint-nya dengan
+`Get-ChildItem Cert:\CurrentUser\Root` vs issuer di
+`openssl x509 -in vm1.crt -noout -issuer`.
+
+**Catatan untuk penguji/pentest.** CA lab hanya dipercaya di mesin yang
+mengimpor `ca.crt`. Mesin penguji yang belum mengimpor akan melihat peringatan
+sertifikat walaupun server benar; distribusikan `ca.crt` (bukan `ca.key`)
+bersama kredensial UAT, dan jangan menonaktifkan verifikasi di server untuk
+menghindari peringatan itu.
+
+
 
 - Jangan membuat CA atau menyimpan `ca.key` di VM mana pun.
 - Jangan menaruh `ca.key` atau `vmN.key` di repo, chat, email, snapshot VM,

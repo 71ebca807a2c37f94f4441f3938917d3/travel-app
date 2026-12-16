@@ -13,7 +13,7 @@
 #
 # Contoh VM1:
 #   PKI_DIR="$HOME/travel-pki" ./make-cert.sh vm1 \
-#     "10.10.1.11" "IP:10.10.1.11"
+#     "192.168.18.24" "IP:192.168.18.24"
 #
 # Contoh VM3:
 #   PKI_DIR="$HOME/travel-pki" ./make-cert.sh vm3 \
@@ -43,7 +43,7 @@ log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ -n $NAME && -n $CN && -n $SAN ]] || \
-    die "pakai: $0 <nama> <CN> <SAN>  (contoh: $0 vm1 10.10.1.11 'IP:10.10.1.11')"
+    die "pakai: $0 <nama> <CN> <SAN>  (contoh: $0 vm1 192.168.18.24 'IP:192.168.18.24')"
 
 [[ -f ${PKI_DIR}/ca.key && -f ${PKI_DIR}/ca.crt ]] || \
     die "CA belum siap di ${PKI_DIR}; jalankan make-ca.sh lebih dulu"

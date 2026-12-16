@@ -4,6 +4,10 @@ Folder ini adalah jalur deployment produksi sesuai `arch-plan.md`. `parts/`
 tetap ada sebagai referensi desain, tetapi urutan dan perintah yang dipakai
 untuk membangun VM ada di sini.
 
+Semua skrip dijalankan sebagai **root**. Jika Anda sudah login sebagai root,
+hilangkan awalan `sudo`; paket `sudo` tidak wajib terpasang di VM. Contoh:
+`./40-schema.sh`, bukan `sudo ./40-schema.sh`.
+
 - `PLAN.md` — runbook eksekusi per fase, gate, matriks rahasia, dan reset VM.
 - `00-pki/` — CA offline dan sertifikat server, dibuat di laptop/Windows
   (`00-pki/windows/*.ps1`).
@@ -22,16 +26,22 @@ Tujuan:
 
 | VM | Peran | Alamat | Menerima dari | Menghubungi |
 |---|---|---|---|---|
-| VM1 | nginx reverse proxy + TLS | 10.10.1.11 (eksternal) / 10.10.11.11 / 10.10.33.11 | 10.30.3.0/24 :80/:443, VM4 :22 | VM2 :80, VM4 :514/:123 |
-| VM2 | nginx internal + PHP-FPM | 10.10.11.12 / 10.10.22.12 / 10.10.33.12 | VM1 :80, VM4 :22 | VM3 :6969 TLS, VM4 :514/:123 |
-| VM3 | PostgreSQL 18 + TLS | 10.10.22.13 / 10.10.33.13 | VM2 :6969, VM4 :6969, VM4 :22 | VM4 :514/:123 |
-| VM4 | backup + log + waktu | 10.10.33.14 | VM1-3 :514, :123, operator :22 | VM1-3 :22, VM3 :6969 |
+| VM1 | nginx reverse proxy + TLS | 192.168.18.24 (eksternal) / 10.10.11.11 / 10.10.33.11 | 192.168.18.0/24 :80/:443, VM4 :6767 | VM2 :80, VM4 :514/:123 |
+| VM2 | nginx internal + PHP-FPM | 10.10.11.12 / 10.10.22.12 / 10.10.33.12 | VM1 :80, VM4 :6767 | VM3 :6969 TLS, VM4 :514/:123 |
+| VM3 | PostgreSQL 18 + TLS | 10.10.22.13 / 10.10.33.13 | VM2 :6969, VM4 :6969, VM4 :6767 | VM4 :514/:123 |
+| VM4 | backup + log + waktu | 10.10.33.14 | VM1-3 :514, :123, operator :6767 | VM1-3 :6767, VM3 :6969 |
 
-Semua firewall memakai `ufw` default deny. IPv6 dimatikan.
+Semua firewall memakai `ufw` default deny. IPv6 dimatikan. SSH memakai port
+**6767** di keempat VM; port server diatur sebagai prasyarat Fase 1, sedangkan
+aturan `ufw` dan `/root/.ssh/config` VM4 membaca `SSH_PORT` dari `vmN.env`.
 
-Jaringan eksternal memakai `10.10.1.0/24` di MikroTik: VM1 statis di
-`10.10.1.11`, tim di subnet itu, dan lawan di `10.30.3.0/24`. MikroTik hanya
-me-route kedua subnet tersebut; SEG-APP, SEG-DB, dan SEG-MGMT tetap internal.
+Jaringan eksternal lab saat ini `192.168.18.0/24`: VM1 statis di
+`192.168.18.24`, dan penguji terhubung ke segmen itu. Alamat ini adalah nilai
+`SERVER_NAME` di `vm1.env` dan harus sama dengan SAN sertifikat VM1 serta
+`BASE_URL` di `vm2.env`. Jika nanti alamatnya berubah, ubah ketiganya lalu
+terbitkan ulang sertifikat. Jika memakai MikroTik/router, route jaringan
+penguji ke segmen eksternal tersebut; SEG-APP, SEG-DB, dan SEG-MGMT tetap
+internal.
 
 ## Urutan build yang disarankan
 
@@ -84,9 +94,25 @@ Kode di `app/` sudah disesuaikan untuk deployment ini:
 
 ## Verifikasi setelah build
 
+Catatan Windows: di PowerShell, `curl` adalah alias `Invoke-WebRequest`. Pakai
+`curl.exe` (bawaan Windows 10/11) dan `NUL` sebagai pengganti `/dev/null`:
+
+```powershell
+curl.exe -sS -o NUL -w '%{http_code}\n' http://192.168.18.24/
+curl.exe -sS -D - -o NUL --cacert "$env:USERPROFILE\travel-pki\ca.crt" https://192.168.18.24/login
+```
+
+`curl.exe` memakai backend schannel, sehingga `--cacert` diabaikan dan di lab
+offline muncul `CERT_TRUST_REVOCATION_STATUS_UNKNOWN`. Untuk gate TLS yang
+sebenarnya, jalankan curl versi OpenSSL dari Git Bash/WSL, atau impor `ca.crt`
+ke Trusted Root lalu tambahkan `--ssl-no-revoke`. Detail di
+`00-pki/README.md` bagian "Verifikasi HTTPS dari Windows". Jangan pakai `-k`.
+
+Di Git Bash/WSL, perintah di bawah bisa dipakai apa adanya.
+
 ```bash
 # 1. HTTPS dan header di VM1 (tanpa DNS, pakai IP eksternal)
-curl -sSI --cacert ca.crt https://10.10.1.11/login
+curl -sS -D - -o /dev/null --cacert ca.crt https://192.168.18.24/login
 
 # 2. Hanya VM1 yang bisa menjangkau VM2
 #    (dari host lain di SEG-APP selain VM1, harus timeout)
@@ -120,9 +146,9 @@ ls -l /var/log/remote/
 - Tidak menyalin public key SSH VM4 ke VM1-3. Itu manual setelah fingerprint
   host diverifikasi.
 - Tidak memasang firmware, snapshot, atau konfigurasi MikroTik/VMware.
-- Tidak mengatur routing MikroTik antara `10.30.3.0/24` (lawan) dan
-  `10.10.1.0/24` (VM/tim). VM1 statis di `10.10.1.11` dan butuh return route
-  ke jaringan lawan; SEG-APP/DB/MGMT tidak boleh diekspos ke lawan.
+- Tidak mengatur routing router/MikroTik ke segmen eksternal `192.168.18.0/24`.
+  VM1 statis di `192.168.18.24` dan butuh return route ke jaringan penguji;
+  SEG-APP/DB/MGMT tidak boleh diekspos ke penguji.
 - Tidak mengubah `master-plan.md`, `db-plan.md`, atau `security-plan.md`.
 
 ## Manual fallback

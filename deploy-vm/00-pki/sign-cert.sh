@@ -12,7 +12,7 @@
 #
 # Contoh:
 #   PKI_DIR="$HOME/travel-pki" ./sign-cert.sh vm1 /tmp/vm1.csr \
-#     "IP:10.10.1.11"
+#     "IP:192.168.18.24"
 #   PKI_DIR="$HOME/travel-pki" ./sign-cert.sh vm3 /tmp/vm3.csr \
 #     "IP:10.10.22.13,IP:10.10.33.13"
 #
@@ -20,7 +20,7 @@
 #
 # Manual (tanpa skrip):
 #   cat > /tmp/server.ext <<'EOF'
-#   subjectAltName=IP:10.10.1.11
+#   subjectAltName=IP:192.168.18.24
 #   basicConstraints=CA:FALSE
 #   keyUsage=digitalSignature,keyEncipherment
 #   extendedKeyUsage=serverAuth

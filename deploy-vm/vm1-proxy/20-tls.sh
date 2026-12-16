@@ -15,17 +15,17 @@
 #      Setara manual:
 #        openssl req -new -newkey rsa:3072 -nodes \
 #          -keyout vm1.key -out vm1.csr \
-#          -subj "/CN=10.10.1.11" \
-#          -addext "subjectAltName=IP:10.10.1.11"
+#          -subj "/CN=192.168.18.24" \
+#          -addext "subjectAltName=IP:192.168.18.24"
 #        printf '%s\n' \
-#          'subjectAltName=IP:10.10.1.11' \
+#          'subjectAltName=IP:192.168.18.24' \
 #          'basicConstraints=CA:FALSE' \
 #          'keyUsage=digitalSignature,keyEncipherment' \
 #          'extendedKeyUsage=serverAuth' > vm1.ext
 #        openssl x509 -req -in vm1.csr -CA ca.crt -CAkey ca.key \
 #          -CAcreateserial -days 365 -sha256 -extfile vm1.ext -out vm1.crt
 #   2. Salin vm1.crt, vm1.key, ca.crt ke VM1:/root/pki/
-#   3. Set SERVER_NAME=10.10.1.11 di vm1.env (lab tanpa DNS; skrip akan
+#   3. Set SERVER_NAME=192.168.18.24 di vm1.env (lab tanpa DNS; skrip akan
 #      mencocokkan SAN IP), lalu jalankan skrip ini.
 #
 # Manual:

@@ -58,6 +58,19 @@ for name in AUTH_PW SOPIR_PW MAINT_PW TIKET_PW ADMIN_PW SUPER_PW BACKUP_PW BACKU
     [[ -n $value && $value != '__GANTI__' ]] || die "${name} belum diisi di db.env"
 done
 
+# Kebijakan login aplikasi (AuthController) menolak password di luar 12-128
+# byte sebelum hash dibandingkan. Seed yang lebih pendek membuat akun tidak
+# bisa login sama sekali, jadi tolak lebih awal di sini.
+for name in SEED_LUCKY_PW SEED_DIMAS_PW SEED_FIBKODONG_PW SEED_AURONAU_PW \
+    SEED_LJUBLJANA_PW SEED_CAPRESKONOHA_PW SEED_JAWIRKEGELAPAN_PW \
+    SEED_JOKO_PW SEED_RINA_PW; do
+    value=${!name}
+    bytes=$(printf '%s' "$value" | wc -c)
+    if (( bytes < 12 || bytes > 128 )); then
+        die "${name} sekarang ${bytes} byte; kebijakan login aplikasi 12-128 byte"
+    fi
+done
+
 seed_hash() {
     # shellcheck disable=SC2016 # kode PHP sengaja memakai tanda kutip tunggal
     php -r '

@@ -117,6 +117,13 @@ command -v pg_dump >/dev/null || die "pg_dump tidak ada"
 command -v pg_restore >/dev/null || die "pg_restore tidak ada"
 command -v age >/dev/null || die "age tidak ada"
 
+# Recipient divalidasi sebelum dump supaya salah tulis kunci publik tidak
+# membuang waktu pg_dump seluruh database. age menolak checksum bech32 yang
+# salah; format yang benar: age1... dari `age-keygen -y age.key`.
+# Kunci post-quantum (age1pq1...) hanya dibaca age >= 1.4.
+printf '' | age --encrypt --recipient "${AGE_RECIPIENT}" >/dev/null 2>&1 \
+    || die "AGE_RECIPIENT tidak valid untuk age $(age --version 2>/dev/null || echo '?'); kunci age1pq1... butuh age >= 1.4, cek dengan: age-keygen -y /etc/travel-app/age.key"
+
 log "pg_dump dari ${BACKUP_DB_NAME}"
 PGPASSWORD="${BACKUP_DB_PASSWORD}" \
 PGSSLMODE=verify-full \

@@ -13,6 +13,13 @@
 set -Eeuo pipefail
 umask 027
 
+# Shell non-login (misalnya `su` tanpa `-`) sering tidak memuat /usr/sbin,
+# padahal skrip memanggil ufw, runuser, dan systemctl dari sana.
+case ":${PATH}:" in
+    *:/usr/sbin:*) ;;
+    *) export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" ;;
+esac
+
 log()  { printf '\n==> %s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
